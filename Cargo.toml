@@ -1,0 +1,12 @@
+[package]
+name = "sk-payroll-desktop"
+version = "1.0.0"
+description = "SK System Solution - Payroll & Employee Master Desktop App"
+authors = ["SK System Solution"]
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }

@@ -1,0 +1,2366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SK System Solution — Payroll & Employee Master (No Attendance)</title>
+<style>
+  :root {
+    --primary: #0f172a;
+    --primary-light: #1e293b;
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
+    --accent-soft: #eff6ff;
+    --success: #059669;
+    --success-soft: #ecfdf5;
+    --warning: #d97706;
+    --warning-soft: #fffbeb;
+    --danger: #dc2626;
+    --danger-soft: #fef2f2;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --text: #0f172a;
+    --text-muted: #64748b;
+    --border: #e2e8f0;
+    --radius: 12px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* PIN LOGIN SCREEN */
+  #pin-screen {
+    position: fixed; inset: 0; background: linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #0f172a 100%);
+    display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 16px;
+  }
+  .pin-card {
+    background: #ffffff; border-radius: 20px; padding: 32px 28px; width: 100%; max-width: 360px;
+    text-align: center; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.45);
+  }
+  .pin-brand {
+    width: 54px; height: 54px; border-radius: 14px; background: var(--accent); color: #fff;
+    font-weight: 800; font-size: 20px; display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 12px; letter-spacing: 0.5px;
+  }
+  .pin-title { font-size: 20px; font-weight: 700; color: var(--primary); }
+  .pin-subtitle { font-size: 13px; color: var(--text-muted); margin-top: 4px; margin-bottom: 18px; }
+  .pin-dots { display: flex; justify-content: center; gap: 12px; margin-bottom: 14px; }
+  .pin-dot {
+    width: 14px; height: 14px; border-radius: 50%; border: 2px solid #cbd5e1;
+    transition: all 0.15s ease;
+  }
+  .pin-dot.filled { background: var(--accent); border-color: var(--accent); transform: scale(1.1); }
+  .pin-error { color: var(--danger); font-size: 12px; font-weight: 600; min-height: 18px; margin-bottom: 10px; }
+  .pin-keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .pin-key {
+    background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 14px 0;
+    font-size: 18px; font-weight: 700; color: var(--primary); cursor: pointer; transition: 0.12s;
+    user-select: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  }
+  .pin-key:hover { background: var(--accent-soft); border-color: #bfdbfe; }
+  .pin-key:active { transform: scale(0.95); background: #dbeafe; }
+  .pin-key.action { font-size: 13px; font-weight: 600; color: var(--text-muted); }
+
+  .storage-banner {
+    display: none; background: var(--warning-soft); color: #92400e; border-bottom: 1px solid #fde68a;
+    padding: 8px 16px; font-size: 12px; text-align: center; font-weight: 600;
+  }
+
+  /* APP LAYOUT */
+  #app-shell { display: none; min-height: 100vh; flex-direction: column; }
+  .topbar {
+    background: var(--primary); color: #fff; padding: 14px 20px; display: flex;
+    align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+  }
+  .brand-area { display: flex; align-items: center; gap: 12px; }
+  .brand-badge {
+    background: var(--accent); color: #fff; font-weight: 800; font-size: 15px;
+    padding: 8px 11px; border-radius: 10px; letter-spacing: 0.5px;
+  }
+  .brand-name { font-size: 16px; font-weight: 700; line-height: 1.2; }
+  .brand-tag { font-size: 11px; color: #94a3b8; }
+  .topbar-right { display: flex; align-items: center; gap: 10px; }
+  .role-pill {
+    font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+    background: rgba(37, 99, 235, 0.25); color: #93c5fd; border: 1px solid rgba(147, 197, 253, 0.3);
+    text-transform: uppercase;
+  }
+  .btn-lock {
+    background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.15); color: #fff;
+    padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .btn-lock:hover { background: rgba(255,255,255,0.18); }
+
+  .nav-tabs {
+    background: #fff; border-bottom: 1px solid var(--border); padding: 0 16px;
+    display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none;
+  }
+  .nav-tabs::-webkit-scrollbar { display: none; }
+  .nav-tab {
+    padding: 13px 16px; font-size: 13px; font-weight: 600; color: var(--text-muted);
+    border: none; background: transparent; border-bottom: 3px solid transparent;
+    cursor: pointer; white-space: nowrap; transition: 0.15s;
+  }
+  .nav-tab:hover { color: var(--primary); }
+  .nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  .container { max-width: 1340px; width: 100%; margin: 0 auto; padding: 20px 16px 48px; flex: 1; }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* CARDS & STATS */
+  .stats-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 20px;
+  }
+  .stat-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 18px; box-shadow: var(--shadow);
+  }
+  .stat-label { font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.4px; }
+  .stat-value { font-size: 22px; font-weight: 800; color: var(--primary); margin-top: 6px; }
+  .stat-sub { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 20px; box-shadow: var(--shadow); margin-bottom: 18px;
+  }
+  .card-header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 12px; margin-bottom: 16px;
+  }
+  .card-title { font-size: 16px; font-weight: 700; color: var(--primary); }
+
+  /* BUTTONS & INPUTS */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 9px 15px; border-radius: 8px; font-size: 13px; font-weight: 600;
+    border: 1px solid transparent; cursor: pointer; transition: 0.15s; white-space: nowrap;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-success { background: var(--success); color: #fff; }
+  .btn-success:hover { background: #047857; }
+  .btn-outline { background: #fff; border-color: var(--border); color: var(--text); }
+  .btn-outline:hover { background: #f8fafc; border-color: #cbd5e1; }
+  .btn-danger { background: var(--danger-soft); color: var(--danger); border-color: #fecaca; }
+  .btn-danger:hover { background: #fee2e2; }
+  .btn-sm { padding: 6px 10px; font-size: 12px; }
+
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group label { font-size: 12px; font-weight: 600; color: var(--primary-light); }
+  input, select, textarea {
+    padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px;
+    color: var(--text); background: #fff; width: 100%;
+  }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37,99,235,0.12); }
+
+  .share-box {
+    background: var(--accent-soft); border: 1px solid #bfdbfe; border-radius: 10px;
+    padding: 16px; margin-top: 16px; display: flex; flex-wrap: wrap;
+    align-items: center; justify-content: space-between; gap: 12px;
+  }
+
+  /* TABLES */
+  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th {
+    background: #f8fafc; color: var(--text-muted); font-weight: 700; text-align: left;
+    padding: 11px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; font-size: 12px;
+  }
+  td { padding: 10px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #f8fafc; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .tbl-input { width: 76px; padding: 6px 7px; text-align: right; font-size: 12px; }
+
+  .badge {
+    display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+  }
+  .badge-active { background: var(--success-soft); color: var(--success); }
+  .badge-inactive { background: #f1f5f9; color: var(--text-muted); }
+  .badge-info { background: var(--accent-soft); color: var(--accent); }
+  .badge-warn { background: var(--warning-soft); color: var(--warning); }
+
+  /* MODAL */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); display: none;
+    align-items: center; justify-content: center; z-index: 1000; padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    background: #fff; border-radius: 16px; width: 100%; max-width: 720px; max-height: 92vh;
+    display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.3);
+  }
+  .modal-head {
+    padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex;
+    align-items: center; justify-content: space-between;
+  }
+  .modal-body { padding: 20px; overflow-y: auto; flex: 1; }
+  .modal-foot {
+    padding: 14px 20px; border-top: 1px solid var(--border); display: flex;
+    justify-content: flex-end; gap: 10px; background: #f8fafc;
+  }
+
+  /* PAYSLIP DESIGN */
+  .payslip-sheet {
+    border: 1.5px solid #1e293b; border-radius: 8px; padding: 18px; background: #fff; color: #0f172a;
+  }
+  .ps-header {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    border-bottom: 2px solid #0f172a; padding-bottom: 10px; margin-bottom: 12px;
+  }
+  .ps-company { font-size: 16px; font-weight: 800; color: #0f172a; }
+  .ps-meta { font-size: 11px; color: #475569; margin-top: 2px; }
+  .ps-emp-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; font-size: 12px;
+    background: #f8fafc; padding: 10px; border-radius: 6px; margin-bottom: 12px;
+  }
+  .ps-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 12px; }
+  .ps-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .ps-table th { background: #e2e8f0; color: #0f172a; padding: 6px 8px; font-size: 11px; }
+  .ps-table td { padding: 5px 8px; border-bottom: 1px solid #e2e8f0; }
+  .ps-net-box {
+    background: #0f172a; color: #fff; padding: 10px 14px; border-radius: 6px;
+    display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 14px;
+  }
+  .ps-statutory {
+    margin-top: 8px; font-size: 11px; color: #475569; display: flex; justify-content: space-between;
+    border-top: 1px dashed #cbd5e1; padding-top: 6px;
+  }
+  .ps-signs {
+    margin-top: 24px; display: flex; justify-content: space-between; font-size: 11px; color: #334155;
+  }
+  .ps-sign-line { border-top: 1px solid #64748b; width: 150px; text-align: center; padding-top: 4px; }
+
+
+  /* LICENSE KEY GATE */
+  #license-screen {
+    position: fixed; inset: 0; background: linear-gradient(135deg, #090d16 0%, #1e293b 65%, #090d16 100%);
+    display: flex; align-items: center; justify-content: center; z-index: 10000; padding: 16px;
+  }
+  .lic-card {
+    background: #ffffff; border-radius: 20px; padding: 30px 26px; width: 100%; max-width: 400px;
+    text-align: center; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.55);
+  }
+  .lic-badge {
+    display: inline-block; background: var(--accent-soft); color: var(--accent);
+    font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 999px;
+    letter-spacing: 0.6px; margin-bottom: 10px;
+  }
+  .lic-title { font-size: 20px; font-weight: 800; color: var(--primary); }
+  .lic-sub { font-size: 13px; color: var(--text-muted); margin-top: 4px; margin-bottom: 16px; }
+  .lic-dev-box {
+    background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 10px;
+    padding: 10px 12px; font-size: 12px; color: var(--primary-light); margin-bottom: 14px;
+    text-align: left;
+  }
+  .lic-input {
+    text-align: center; font-weight: 700; letter-spacing: 1px; text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .lic-error { color: var(--danger); font-size: 12px; font-weight: 600; min-height: 18px; margin-bottom: 8px; }
+  .lic-status-pill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px;
+    font-size: 12px; font-weight: 700; background: var(--success-soft); color: var(--success);
+  }
+
+  /* PRINT AREA */
+  #print-container { display: none; }
+
+  @media print {
+    body * { visibility: hidden; }
+    #print-container, #print-container * { visibility: visible; }
+    #print-container {
+      display: block !important; position: absolute; left: 0; top: 0; width: 100%; background: #fff;
+    }
+    @page { size: A4 portrait; margin: 8mm; }
+    .print-page-4up {
+      display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr;
+      gap: 0; width: 100%; height: 279mm; page-break-after: always;
+    }
+    .print-cell-4up {
+      border: 1px dashed #94a3b8; padding: 6mm; display: flex; flex-direction: column; justify-content: space-between;
+      overflow: hidden;
+    }
+    .print-cell-4up .payslip-sheet { padding: 8px 10px; border-width: 1px; height: 100%; display: flex; flex-direction: column; justify-content: space-between; }
+    .print-cell-4up .ps-company { font-size: 12px; }
+    .print-cell-4up .ps-meta { font-size: 9px; }
+    .print-cell-4up .ps-emp-grid { font-size: 9.5px; padding: 5px 7px; margin-bottom: 6px; gap: 2px 8px; }
+    .print-cell-4up .ps-cols { gap: 8px; margin-bottom: 6px; }
+    .print-cell-4up .ps-table th, .print-cell-4up .ps-table td { padding: 3px 5px; font-size: 9.5px; }
+    .print-cell-4up .ps-net-box { padding: 6px 10px; font-size: 11px; }
+    .print-cell-4up .ps-statutory { font-size: 9px; margin-top: 4px; padding-top: 4px; }
+    .print-cell-4up .ps-signs { margin-top: 14px; font-size: 9px; }
+    .print-cell-4up .ps-sign-line { width: 100px; }
+
+    .print-single-a4 { padding: 10mm; page-break-after: always; }
+  }
+
+  .toast {
+    position: fixed; bottom: 20px; right: 20px; background: #0f172a; color: #fff;
+    padding: 12px 18px; border-radius: 10px; font-size: 13px; font-weight: 600;
+    box-shadow: var(--shadow-md); z-index: 5000; opacity: 0; transform: translateY(10px);
+    transition: 0.2s; pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+<!-- LICENSE KEY ACTIVATION SCREEN -->
+<div id="license-screen">
+  <div class="lic-card">
+    <div class="lic-badge">SYSTEM LICENSE ACTIVATION</div>
+    <div class="lic-title" id="lic-company-name">SK System Solution</div>
+    <div class="lic-sub">Enter a valid License Key to activate this system on this device.</div>
+    <div class="lic-dev-box">
+      <div><strong>Device ID:</strong> <span id="lic-device-id">LOADING...</span></div>
+      <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">
+        Format: <code>SKPAY-YYYYMMDD-XXXX-XXXX-XXXX</code> or <code>SKPAY-LIFETIME-XXXX-XXXX-XXXX</code>
+      </div>
+    </div>
+    <input type="text" id="lic-key-input" class="lic-input" placeholder="SKPAY-YYYYMMDD-XXXX-XXXX-XXXX" maxlength="32" onkeydown="if(event.key==='Enter') activateLicenseKey()">
+    <div class="lic-error" id="lic-error"></div>
+    <button type="button" class="btn btn-primary" style="width:100%;" onclick="activateLicenseKey()">Activate License Key</button>
+
+  </div>
+</div>
+
+
+<!-- PIN LOGIN SCREEN -->
+<div id="pin-screen">
+  <div class="pin-card">
+    <div class="pin-brand" id="login-logo">SK</div>
+    <div class="pin-title" id="login-company-name">SK System Solution</div>
+    <div class="pin-subtitle">Enter 4-Digit Security PIN to Unlock</div>
+    <div class="pin-dots" id="pin-dots">
+      <div class="pin-dot"></div>
+      <div class="pin-dot"></div>
+      <div class="pin-dot"></div>
+      <div class="pin-dot"></div>
+    </div>
+    <div class="pin-error" id="pin-error"></div>
+    <div class="pin-keypad">
+      <button type="button" class="pin-key" onclick="pressPin('1')">1</button>
+      <button type="button" class="pin-key" onclick="pressPin('2')">2</button>
+      <button type="button" class="pin-key" onclick="pressPin('3')">3</button>
+      <button type="button" class="pin-key" onclick="pressPin('4')">4</button>
+      <button type="button" class="pin-key" onclick="pressPin('5')">5</button>
+      <button type="button" class="pin-key" onclick="pressPin('6')">6</button>
+      <button type="button" class="pin-key" onclick="pressPin('7')">7</button>
+      <button type="button" class="pin-key" onclick="pressPin('8')">8</button>
+      <button type="button" class="pin-key" onclick="pressPin('9')">9</button>
+      <button type="button" class="pin-key action" onclick="clearPin()">CLEAR</button>
+      <button type="button" class="pin-key" onclick="pressPin('0')">0</button>
+      <button type="button" class="pin-key action" onclick="backspacePin()">DEL</button>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP SHELL -->
+<div id="app-shell">
+  <div class="storage-banner" id="storage-warning">
+    Browser storage is restricted in this viewer. Open in Chrome/Safari or download a JSON Backup before closing.
+  </div>
+  <header class="topbar">
+    <div class="brand-area">
+      <div class="brand-badge" id="top-badge">SK</div>
+      <div>
+        <div class="brand-name" id="top-company">SK System Solution</div>
+        <div class="brand-tag" id="top-tagline">Payroll & Employee Master System</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span class="role-pill" id="role-badge">ADMIN</span>
+      <button type="button" class="btn-lock" onclick="lockApp()">Lock</button>
+    </div>
+  </header>
+
+  <nav class="nav-tabs">
+    <button type="button" class="nav-tab active" data-tab="dashboard" onclick="switchTab('dashboard')">Dashboard</button>
+    <button type="button" class="nav-tab" data-tab="employees" onclick="switchTab('employees')">Employee Master</button>
+    <button type="button" class="nav-tab" data-tab="payroll" onclick="switchTab('payroll')">Run Payroll</button>
+    <button type="button" class="nav-tab" data-tab="history" onclick="switchTab('history')">Payroll History & Reports</button>
+    <button type="button" class="nav-tab admin-only" data-tab="settings" onclick="switchTab('settings')">Settings & Backup</button>
+  </nav>
+
+  <main class="container">
+    <!-- DASHBOARD VIEW -->
+    <section id="view-dashboard" class="view active">
+      <div class="stats-grid" id="dash-stats"></div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Recent Payroll Runs</div>
+          <button type="button" class="btn btn-primary btn-sm" onclick="switchTab('payroll')">+ Process New Payroll</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Period</th>
+                <th>Employees Paid</th>
+                <th class="num">Total Gross (LKR)</th>
+                <th class="num">Total Deductions (LKR)</th>
+                <th class="num">Total Net Pay (LKR)</th>
+                <th class="num">Employer EPF+ETF (LKR)</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="dash-recent-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- EMPLOYEE MASTER VIEW -->
+    <section id="view-employees" class="view">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Employee Master Directory</div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <button type="button" class="btn btn-outline btn-sm" onclick="exportEmployeesCSV()">Export CSV</button>
+            <label class="btn btn-outline btn-sm admin-only" style="margin:0; cursor:pointer;">
+              Import CSV
+              <input type="file" accept=".csv" style="display:none;" onchange="importEmployeesCSV(event)">
+            </label>
+            <button type="button" class="btn btn-primary btn-sm admin-only" onclick="openEmpModal()">+ Add Employee</button>
+          </div>
+        </div>
+        <div style="display:flex; gap:10px; margin-bottom:14px; flex-wrap:wrap;">
+          <input type="text" id="emp-search" placeholder="Search by ID, Name, NIC, Designation or Location..." style="max-width:340px;" oninput="renderEmployees()">
+          <select id="emp-filter-status" style="max-width:160px;" onchange="renderEmployees()">
+            <option value="ALL">All Status</option>
+            <option value="Active">Active Only</option>
+            <option value="Inactive">Inactive Only</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Emp ID</th>
+                <th>Full Name</th>
+                <th>NIC</th>
+                <th>Designation / Dept</th>
+                <th>Pay Basis</th>
+                <th class="num">Day Salary (LKR)</th>
+                <th class="num">Monthly Basic (LKR)</th>
+                <th class="num">Allowance (LKR)</th>
+                <th>EPF/ETF</th>
+                <th>Status</th>
+                <th class="admin-only">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="emp-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- RUN PAYROLL VIEW -->
+    <section id="view-payroll" class="view">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Monthly Payroll Sheet</div>
+            <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">
+              <strong>Daily-Wage Staff:</strong> Gross = (Day Salary &times; Working Days) + Allowance + OT + Bonus &nbsp;|&nbsp; <strong>Monthly Staff:</strong> Basic + Allowance + OT + Bonus &minus; No-Pay.
+            </div>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+            <select id="pay-month" style="width:130px;" onchange="loadPayrollGrid()">
+              <option value="January">January</option>
+              <option value="February">February</option>
+              <option value="March">March</option>
+              <option value="April">April</option>
+              <option value="May">May</option>
+              <option value="June">June</option>
+              <option value="July">July</option>
+              <option value="August">August</option>
+              <option value="September">September</option>
+              <option value="October">October</option>
+              <option value="November">November</option>
+              <option value="December">December</option>
+            </select>
+            <select id="pay-year" style="width:95px;" onchange="loadPayrollGrid()"></select>
+            <button type="button" class="btn btn-outline btn-sm" onclick="printBatch4Up()">Print 4-Up A4 Payslips</button>
+            <button type="button" class="btn btn-success btn-sm" onclick="savePayrollBatch()">Save & Finalize Payroll</button>
+          </div>
+        </div>
+
+        <div class="stats-grid" id="payroll-live-summary" style="margin-bottom:14px;"></div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:32px;"><input type="checkbox" id="pay-select-all" checked onchange="toggleAllPayrollRows(this.checked)"></th>
+                <th>Employee</th>
+                <th class="num">Day / Monthly Rate</th>
+                <th class="num">Work Days</th>
+                <th class="num">Earned Base</th>
+                <th class="num">Allow</th>
+                <th class="num">OT Hrs</th>
+                <th class="num">OT Rate</th>
+                <th class="num">Bonus</th>
+                <th class="num">No-Pay Days</th>
+                <th class="num">Advance</th>
+                <th class="num">Other Ded.</th>
+                <th class="num">Gross Pay</th>
+                <th class="num">EPF 8%</th>
+                <th class="num">Net Pay</th>
+                <th>Slip</th>
+              </tr>
+            </thead>
+            <tbody id="payroll-grid-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- HISTORY & REPORTS VIEW -->
+    <section id="view-history" class="view">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Payroll History & Statutory Ledger</div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+            <select id="hist-period-filter" style="width:180px;" onchange="renderHistory()">
+              <option value="ALL">All Saved Periods</option>
+            </select>
+            <button type="button" class="btn btn-outline btn-sm" onclick="exportPayrollCSV()">Export Summary CSV</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="printHistory4Up()">Print 4-Up A4 Batch</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="printMonthlyReportA4()">Print A4 Payroll Sheet</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Period</th>
+                <th>Emp ID</th>
+                <th>Name</th>
+                <th class="num">Rate &times; Days / Basic</th>
+                <th class="num">Allow + OT + Bonus</th>
+                <th class="num">Gross Pay</th>
+                <th class="num">EPF (8%)</th>
+                <th class="num">Adv & Ded</th>
+                <th class="num">Net Pay</th>
+                <th class="num">Emp'r EPF (12%)</th>
+                <th class="num">Emp'r ETF (3%)</th>
+                <th>Payslip</th>
+              </tr>
+            </thead>
+            <tbody id="history-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SETTINGS & BACKUP VIEW -->
+    <section id="view-settings" class="view">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Company Branding & Payroll Rules</div>
+          <button type="button" class="btn btn-primary btn-sm" onclick="saveSettings()">Save Settings</button>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Company / Business Name</label>
+            <input type="text" id="set-company">
+          </div>
+          <div class="form-group">
+            <label>Address / Contact Info</label>
+            <input type="text" id="set-address">
+          </div>
+          <div class="form-group">
+            <label>EPF Employer Registration No.</label>
+            <input type="text" id="set-epf-no">
+          </div>
+          <div class="form-group">
+            <label>Default Working Days / Month</label>
+            <input type="number" id="set-work-days" min="1" max="31">
+          </div>
+          <div class="form-group">
+            <label>Default Shift Start (In Time)</label>
+            <input type="time" id="set-shift-start">
+          </div>
+          <div class="form-group">
+            <label>OT Cutoff Time (After = Half-Hr OT)</label>
+            <input type="time" id="set-shift-end">
+          </div>
+          <div class="form-group">
+            <label>Admin PIN (4 Digits)</label>
+            <input type="password" id="set-admin-pin" maxlength="4" pattern="\d{4}">
+          </div>
+          <div class="form-group">
+            <label>Staff PIN (4 Digits)</label>
+            <input type="password" id="set-staff-pin" maxlength="4" pattern="\d{4}">
+          </div>
+        </div>
+
+        <div class="share-box">
+          <div style="max-width:620px;">
+            <div style="font-size:14px; font-weight:700; color:var(--primary);">Export Configured Shareable HTML File</div>
+            <div style="font-size:12px; color:var(--text-muted); margin-top:3px;">
+              Generates a standalone <code>.html</code> file with your current Company Name, Address, EPF No., Working Days, and custom Admin/Staff PINs permanently embedded so they will not reset when shared with a client.
+            </div>
+            <label style="display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:600; color:var(--primary-light); margin-top:8px; cursor:pointer;">
+              <input type="checkbox" id="export-clean-records" checked style="width:auto;">
+              Start with a clean slate (clear sample employees &amp; sample payroll history in exported client file)
+            </label>
+          </div>
+          <button type="button" class="btn btn-primary" onclick="exportConfiguredHTML()">Download Shareable HTML</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">License Status &amp; Renewal</div>
+          <span class="lic-status-pill" id="set-lic-badge">ACTIVE</span>
+        </div>
+        <p style="font-size:13px; color:var(--text-muted); margin-bottom:14px;">
+          Your expiry date is locked inside your license key and cannot be edited manually. To renew or extend validity, enter a new key issued for your <strong>Device ID</strong>.
+        </p>
+        <div class="form-grid" style="margin-bottom:14px;">
+          <div class="form-group">
+            <label>Device ID (Share with Admin to Renew)</label>
+            <input type="text" id="set-device-id" readonly style="background:#f8fafc; font-weight:700;">
+          </div>
+          <div class="form-group">
+            <label>Assigned License Key</label>
+            <input type="text" id="set-license-key" placeholder="SKPAY-YYYYMMDD-XXXX-XXXX-XXXX" style="font-weight:700; text-transform:uppercase;">
+          </div>
+          <div class="form-group">
+            <label>License Expiry Date (Locked)</label>
+            <input type="date" id="set-license-expiry" readonly style="background:#f8fafc; font-weight:700; color:var(--text-muted);">
+          </div>
+          <div class="form-group" style="justify-content:flex-end;">
+            <label>&nbsp;</label>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-success btn-sm" onclick="assignLicenseFromSettings()">Activate Renewal Key</button>
+              <button type="button" class="btn btn-danger btn-sm" onclick="removeLicenseKey()">Remove License</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Data Backup & Restore (Offline JSON)</div>
+        </div>
+        <p style="font-size:13px; color:var(--text-muted); margin-bottom:14px;">
+          All data is stored locally in your browser. Export a JSON backup file regularly to transfer or safeguard your records.
+        </p>
+        <div style="display:flex; flex-wrap:wrap; gap:10px;">
+          <button type="button" class="btn btn-primary" onclick="exportBackupJSON()">Download Full JSON Backup</button>
+          <label class="btn btn-outline" style="cursor:pointer;">
+            Restore from JSON Backup
+            <input type="file" accept=".json" style="display:none;" onchange="importBackupJSON(event)">
+          </label>
+          <button type="button" class="btn btn-danger" onclick="resetDemoData()">Reset to Sample Data</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- EMPLOYEE ADD/EDIT MODAL -->
+<div class="modal-backdrop" id="emp-modal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <div class="card-title" id="emp-modal-title">Add New Employee</div>
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeEmpModal()">Close</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="emp-edit-id">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Employee ID *</label>
+          <input type="text" id="emp-id" readonly style="background:#f8fafc; font-weight:700;">
+        </div>
+        <div class="form-group">
+          <label>Full Name *</label>
+          <input type="text" id="emp-name" placeholder="e.g., Kasun Perera">
+        </div>
+        <div class="form-group">
+          <label>NIC Number *</label>
+          <input type="text" id="emp-nic" placeholder="e.g., 199412345678 or 941234567V">
+        </div>
+        <div class="form-group">
+          <label>Designation</label>
+          <input type="text" id="emp-role" placeholder="e.g., Senior Technician">
+        </div>
+        <div class="form-group">
+          <label>Department / Working Location</label>
+          <input type="text" id="emp-dept" placeholder="e.g., Colombo Branch">
+        </div>
+        <div class="form-group">
+          <label>Phone Number (+94)</label>
+          <input type="text" id="emp-phone" placeholder="+94 77 123 4567">
+        </div>
+        <div class="form-group">
+          <label>Date Joined</label>
+          <input type="date" id="emp-joined">
+        </div>
+        <div class="form-group">
+          <label>Status</label>
+          <select id="emp-status">
+            <option value="Active">Active</option>
+            <option value="Inactive">Inactive</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Pay Type *</label>
+          <select id="emp-pay-type" onchange="handlePayTypeChange()">
+            <option value="daily">Daily Rate (Gross = Day Salary &times; Working Days)</option>
+            <option value="monthly">Fixed Monthly Basic</option>
+          </select>
+        </div>
+        <div class="form-group" id="group-day-salary">
+          <label>Day Salary (LKR) *</label>
+          <input type="number" id="emp-day-salary" min="0" step="50" placeholder="2500" oninput="syncEmpSalaryPreview()">
+        </div>
+        <div class="form-group" id="group-basic-salary">
+          <label id="label-basic-salary">Est. Monthly Base (LKR)</label>
+          <input type="number" id="emp-basic" min="0" step="100" placeholder="65000">
+        </div>
+        <div class="form-group">
+          <label>Fixed Allowances (LKR)</label>
+          <input type="number" id="emp-allowance" min="0" step="100" placeholder="0">
+        </div>
+        <div class="form-group">
+          <label>Default OT Hourly Rate (LKR)</label>
+          <input type="number" id="emp-ot-rate" min="0" step="10" placeholder="450">
+        </div>
+        <div class="form-group">
+          <label>EPF / ETF Applicable</label>
+          <select id="emp-epf">
+            <option value="true">Yes (8% Emp / 12% Emp'r / 3% ETF)</option>
+            <option value="false">No (Contract / Exempt)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Bank Name & Branch</label>
+          <input type="text" id="emp-bank" placeholder="e.g., Commercial Bank - Pettah">
+        </div>
+        <div class="form-group">
+          <label>Bank Account Number</label>
+          <input type="text" id="emp-acc" placeholder="e.g., 8001234567">
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-outline" onclick="closeEmpModal()">Cancel</button>
+      <button type="button" class="btn btn-primary" onclick="saveEmployee()">Save Employee</button>
+    </div>
+  </div>
+</div>
+
+<!-- SINGLE PAYSLIP PREVIEW MODAL -->
+<div class="modal-backdrop" id="payslip-modal">
+  <div class="modal-box" style="max-width:680px;">
+    <div class="modal-head">
+      <div class="card-title">Employee Payslip Preview</div>
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="btn btn-primary btn-sm" onclick="printSingleCurrentPayslip()">Print Single A4</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closePayslipModal()">Close</button>
+      </div>
+    </div>
+    <div class="modal-body" id="payslip-modal-content"></div>
+  </div>
+</div>
+
+<!-- HIDDEN PRINT CONTAINER -->
+<div id="print-container"></div>
+
+<!-- TOAST NOTIFICATION -->
+<div class="toast" id="toast"></div>
+
+<script id="app-script">
+const STORAGE_KEY = 'sk_payroll_master_v2';
+let storageAvailable = true;
+
+function safeGetStorage(key) {
+  try {
+    return window.localStorage.getItem(key);
+  } catch (e) {
+    storageAvailable = false;
+    return null;
+  }
+}
+
+function safeSetStorage(key, val) {
+  try {
+    window.localStorage.setItem(key, val);
+  } catch (e) {
+    storageAvailable = false;
+  }
+}
+
+function safeRemoveStorage(key) {
+  try {
+    window.localStorage.removeItem(key);
+  } catch (e) {
+    storageAvailable = false;
+  }
+}
+
+/*EMBEDDED_CONFIG_START*/
+const EMBEDDED_CONFIG = {
+  isCustomBuild: false,
+  settings: {
+    companyName: 'SK System Solution',
+    address: 'No. 45, High Level Road, Nugegoda, Sri Lanka | Tel: +94 11 285 4321',
+    epfRegNo: 'EPF/COL/98421',
+    workingDays: 26,
+    shiftStart: '08:30',
+    shiftEnd: '17:30',
+    adminPin: '1234',
+    staffPin: '1111'
+  },
+  employees: [
+    {
+      id: 'EMP-001',
+      name: 'Kasun Perera',
+      nic: '199214502341',
+      role: 'Operations Supervisor',
+      dept: 'Head Office - Nugegoda',
+      phone: '+94 77 452 8910',
+      joined: '2024-02-01',
+      status: 'Active',
+      payType: 'daily',
+      daySalary: 3200,
+      basic: 83200,
+      allowance: 10000,
+      otRate: 600,
+      epfApplicable: true,
+      bank: 'Commercial Bank - Nugegoda',
+      acc: '8004512980'
+    },
+    {
+      id: 'EMP-002',
+      name: 'Nadeesha Silva',
+      nic: '199567801122',
+      role: 'Accounts & Admin Executive',
+      dept: 'Head Office - Nugegoda',
+      phone: '+94 71 889 3341',
+      joined: '2024-05-15',
+      status: 'Active',
+      payType: 'monthly',
+      daySalary: 2615.38,
+      basic: 68000,
+      allowance: 12000,
+      otRate: 480,
+      epfApplicable: true,
+      bank: 'Sampath Bank - Maharagama',
+      acc: '1045589210'
+    },
+    {
+      id: 'EMP-003',
+      name: 'Tharindu Jayawardena',
+      nic: '199823404519',
+      role: 'Field Technician',
+      dept: 'Kandy Branch',
+      phone: '+94 76 310 7745',
+      joined: '2025-01-10',
+      status: 'Active',
+      payType: 'daily',
+      daySalary: 2500,
+      basic: 65000,
+      allowance: 5000,
+      otRate: 400,
+      epfApplicable: true,
+      bank: 'Bank of Ceylon - Kandy',
+      acc: '74829104'
+    },
+    {
+      id: 'EMP-004',
+      name: 'Dilani Fernando',
+      nic: '199681203390',
+      role: 'Customer Support Coordinator',
+      dept: 'Head Office - Nugegoda',
+      phone: '+94 75 602 1198',
+      joined: '2025-06-01',
+      status: 'Active',
+      payType: 'daily',
+      daySalary: 2200,
+      basic: 57200,
+      allowance: 4000,
+      otRate: 350,
+      epfApplicable: true,
+      bank: 'HNB - Nugegoda',
+      acc: '045020481920'
+    }
+  ],
+  payrollHistory: []
+};
+/*EMBEDDED_CONFIG_END*/
+
+let currentRole = null;
+let enteredPin = '';
+let activePayrollRows = [];
+let currentSingleSlipRecord = null;
+
+function calculateSalaryRow(emp, inputs, defaultWorkingDays) {
+  const stdDays = Number(defaultWorkingDays) || 26;
+  const payType = emp.payType || (Number(emp.daySalary) > 0 ? 'daily' : 'monthly');
+  const daySalary = payType === 'daily'
+    ? Number(emp.daySalary || 0)
+    : Math.round((Number(emp.basic || 0) / stdDays) * 100) / 100;
+
+  const workedDays = (inputs.workedDays !== undefined && inputs.workedDays !== null && inputs.workedDays !== '')
+    ? Number(inputs.workedDays)
+    : stdDays;
+
+  let earnedBasic = 0;
+  let noPayDays = Number(inputs.noPayDays || 0);
+  let noPayDed = 0;
+
+  if (payType === 'daily') {
+    // Gross Salary = Day salary * no of working days (+ extras)
+    earnedBasic = Math.round(daySalary * workedDays * 100) / 100;
+    noPayDed = Math.round(daySalary * noPayDays * 100) / 100;
+  } else {
+    earnedBasic = Number(emp.basic || 0);
+    noPayDed = Math.round(((earnedBasic / stdDays) * noPayDays) * 100) / 100;
+  }
+
+  const allowance = Number(emp.allowance || 0);
+  const otHours = Number(inputs.otHours || 0);
+  const otRate = Number(inputs.otRate || 0);
+  const otPay = Math.round(otHours * otRate * 100) / 100;
+  const bonus = Number(inputs.bonus || 0);
+  const advance = Number(inputs.advance || 0);
+  const otherDed = Number(inputs.otherDed || 0);
+
+  const epfLiableEarnings = Math.max(0, earnedBasic - noPayDed);
+  const epfEmp8 = emp.epfApplicable ? Math.round(epfLiableEarnings * 0.08 * 100) / 100 : 0;
+  const epfEmpr12 = emp.epfApplicable ? Math.round(epfLiableEarnings * 0.12 * 100) / 100 : 0;
+  const etfEmpr3 = emp.epfApplicable ? Math.round(epfLiableEarnings * 0.03 * 100) / 100 : 0;
+
+  const grossPay = Math.max(0, earnedBasic + allowance + otPay + bonus - noPayDed);
+  const totalDeductions = epfEmp8 + advance + otherDed;
+  const netPay = Math.max(0, grossPay - totalDeductions);
+
+  return {
+    payType,
+    daySalary,
+    workedDays,
+    basic: earnedBasic,
+    allowance,
+    otHours,
+    otRate,
+    otPay,
+    bonus,
+    noPayDays,
+    noPayDed,
+    advance,
+    otherDed,
+    grossPay,
+    epfEmp8,
+    epfEmpr12,
+    etfEmpr3,
+    totalDeductions,
+    netPay
+  };
+}
+
+function buildInitialData() {
+  const seeded = JSON.parse(JSON.stringify({
+    settings: EMBEDDED_CONFIG.settings,
+    employees: EMBEDDED_CONFIG.employees || [],
+    payrollHistory: EMBEDDED_CONFIG.payrollHistory || [],
+  }));
+  if (!EMBEDDED_CONFIG.isCustomBuild && seeded.employees.length > 0 && seeded.payrollHistory.length === 0) {
+    seeded.payrollHistory = seeded.employees.map(emp => {
+      const calc = calculateSalaryRow(emp, {
+        workedDays: seeded.settings.workingDays || 26,
+        otHours: 4,
+        otRate: emp.otRate,
+        bonus: 2000,
+        noPayDays: 0,
+        advance: 5000,
+        otherDed: 0
+      }, seeded.settings.workingDays);
+      return {
+        recordId: '2026-November-' + emp.id,
+        period: 'November 2026',
+        month: 'November',
+        year: '2026',
+        empId: emp.id,
+        empName: emp.name,
+        nic: emp.nic,
+        role: emp.role,
+        dept: emp.dept,
+        bank: emp.bank,
+        acc: emp.acc,
+        epfApplicable: emp.epfApplicable,
+        ...calc,
+        savedAt: new Date().toISOString()
+      };
+    });
+  }
+  return seeded;
+}
+
+function loadData() {
+  try {
+    const raw = safeGetStorage(STORAGE_KEY);
+    if (!raw) {
+      const initial = buildInitialData();
+      safeSetStorage(STORAGE_KEY, JSON.stringify(initial));
+      return initial;
+    }
+    const parsed = JSON.parse(raw);
+    parsed.settings = Object.assign({}, EMBEDDED_CONFIG.settings, parsed.settings || {});
+    if (!parsed.settings.adminPin) parsed.settings.adminPin = EMBEDDED_CONFIG.settings.adminPin || '1234';
+    if (!parsed.settings.staffPin) parsed.settings.staffPin = EMBEDDED_CONFIG.settings.staffPin || '1111';
+    if (!Array.isArray(parsed.employees)) parsed.employees = EMBEDDED_CONFIG.employees || [];
+    if (!Array.isArray(parsed.payrollHistory)) parsed.payrollHistory = EMBEDDED_CONFIG.payrollHistory || [];
+    return parsed;
+  } catch (e) {
+    return buildInitialData();
+  }
+}
+
+let appData = loadData();
+
+function persistData() {
+  safeSetStorage(STORAGE_KEY, JSON.stringify(appData));
+}
+
+function formatLKR(amount) {
+  return Number(amount || 0).toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+
+/* LICENSE KEY SYSTEM */
+const LICENSE_STORAGE_KEY = 'sk_payroll_license_v1';
+const MASTER_DEV_KEY = 'SKPAY-MASTER-2026-PRO';
+
+function getOrCreateDeviceId() {
+  let devId = safeGetStorage('sk_payroll_device_id');
+  if (!devId) {
+    const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
+    const stamp = new Date().getFullYear().toString().slice(-2);
+    devId = 'DEV-' + stamp + rand + '-' + Math.floor(1000 + Math.random() * 9000);
+    safeSetStorage('sk_payroll_device_id', devId);
+  }
+  return devId;
+}
+
+function getTodayLocalISO() {
+  const now = new Date();
+  return now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+}
+
+function computeChecksumSegment(inputStr) {
+  let hash = 0;
+  const s = String(inputStr || '');
+  for (let i = 0; i < s.length; i++) {
+    hash = ((hash << 5) - hash) + s.charCodeAt(i);
+    hash |= 0;
+  }
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let out = '';
+  let val = Math.abs(hash);
+  for (let j = 0; j < 4; j++) {
+    out += chars[val % chars.length];
+    val = Math.floor(val / chars.length) + (j + 1) * 17;
+  }
+  return out;
+}
+
+function generateEmbeddedExpiryKey(deviceId, companyName, expiryIso) {
+  const cleanDev = String(deviceId || getOrCreateDeviceId()).replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+  const cleanCo = String(companyName || 'SK').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 4).padEnd(4, 'X');
+  const expTag = expiryIso ? String(expiryIso).replace(/-/g, '') : 'LIFETIME';
+  const part1 = computeChecksumSegment(cleanDev + '|' + cleanCo + '|' + expTag + '|DEVLOCK');
+  const part2 = computeChecksumSegment(part1 + '|' + cleanDev + '|' + expTag + '|2026');
+  const part3 = computeChecksumSegment(part2 + '|' + cleanCo + '|' + expTag + '|SKPAY');
+  return 'SKPAY-' + expTag + '-' + part1 + '-' + part2 + '-' + part3;
+}
+
+function parseEmbeddedLicenseKey(keyStr) {
+  const k = String(keyStr || '').trim().toUpperCase();
+  if (k === MASTER_DEV_KEY) {
+    return { validFormat: true, isMaster: true, expTag: 'LIFETIME', expiryIso: '', key: k };
+  }
+  const m = k.match(/^SKPAY-(\d{8}|LIFETIME)-([A-Z0-9]{4})-([A-Z0-9]{4})-([A-Z0-9]{4})$/);
+  if (!m) {
+    return { validFormat: false, isMaster: false, expTag: '', expiryIso: '', key: k };
+  }
+  const expTag = m[1];
+  let expiryIso = '';
+  if (expTag !== 'LIFETIME') {
+    expiryIso = expTag.slice(0, 4) + '-' + expTag.slice(4, 6) + '-' + expTag.slice(6, 8);
+  }
+  return { validFormat: true, isMaster: false, expTag, expiryIso, key: k };
+}
+
+function isLicenseKeyFormatValid(keyStr) {
+  return parseEmbeddedLicenseKey(keyStr).validFormat;
+}
+
+function verifyKeyAgainstDevice(keyStr, deviceId, companyName) {
+  const parsed = parseEmbeddedLicenseKey(keyStr);
+  if (!parsed.validFormat) return false;
+  if (parsed.isMaster) return true;
+  const expectedKey = generateEmbeddedExpiryKey(deviceId, companyName, parsed.expiryIso);
+  return parsed.key === expectedKey;
+}
+
+function getActiveLicenseState() {
+  const currentDevId = getOrCreateDeviceId();
+  const coName = (appData && appData.settings && appData.settings.companyName) || 'SK System Solution';
+
+  let saved = null;
+  try {
+    const raw = safeGetStorage(LICENSE_STORAGE_KEY);
+    if (raw) saved = JSON.parse(raw);
+  } catch (e) {
+    saved = null;
+  }
+
+  const emb = (typeof EMBEDDED_CONFIG !== 'undefined' && EMBEDDED_CONFIG.license) ? EMBEDDED_CONFIG.license : null;
+  if (saved && saved.removed) {
+    return { valid: false, reason: 'License has been removed. Enter a valid license key to activate.', lic: saved };
+  }
+  const lic = saved || emb || { key: MASTER_DEV_KEY, expiry: '', boundDeviceId: currentDevId, active: true };
+
+  const parsed = parseEmbeddedLicenseKey(lic.key);
+  if (!parsed.validFormat) {
+    return { valid: false, reason: 'No valid license key assigned.', lic };
+  }
+
+  if (!parsed.isMaster) {
+    const targetDevId = lic.boundDeviceId || lic.deviceId || '';
+    if (!targetDevId || targetDevId !== currentDevId) {
+      return {
+        valid: false,
+        reason: 'License key is locked to another device (' + (targetDevId || 'unbound') + '). This device is ' + currentDevId + '.',
+        lic
+      };
+    }
+    if (!verifyKeyAgainstDevice(parsed.key, currentDevId, coName)) {
+      return {
+        valid: false,
+        reason: 'License key signature or expiry date was modified or does not match Device ID ' + currentDevId + '.',
+        lic
+      };
+    }
+  }
+
+  // Always enforce the embedded expiry date (even if Settings expiry field is blank)
+  const effectiveExpiry = parsed.isMaster ? (lic.expiry || '') : (parsed.expiryIso || lic.expiry || '');
+  if (effectiveExpiry) {
+    const todayIso = getTodayLocalISO();
+    if (todayIso > effectiveExpiry) {
+      return {
+        valid: false,
+        reason: 'License key expired on ' + effectiveExpiry + '. Contact administrator for a renewal key.',
+        lic: Object.assign({}, lic, { expiry: effectiveExpiry })
+      };
+    }
+  }
+
+  return {
+    valid: true,
+    reason: effectiveExpiry ? ('Active until ' + effectiveExpiry) : 'Lifetime License Active',
+    lic: Object.assign({}, lic, { expiry: effectiveExpiry })
+  };
+}
+
+function checkLicenseGateOnBoot() {
+  const devId = getOrCreateDeviceId();
+  const devEl = document.getElementById('lic-device-id');
+  if (devEl) devEl.textContent = devId;
+  const setDevEl = document.getElementById('set-device-id');
+  if (setDevEl) setDevEl.value = devId;
+
+  const coName = (appData && appData.settings && appData.settings.companyName) || 'SK System Solution';
+  const licNameEl = document.getElementById('lic-company-name');
+  if (licNameEl) licNameEl.textContent = coName;
+
+  const state = getActiveLicenseState();
+  const gateEl = document.getElementById('license-screen');
+  if (state.valid) {
+    if (gateEl) gateEl.style.display = 'none';
+  } else {
+    if (gateEl) gateEl.style.display = 'flex';
+    const errEl = document.getElementById('lic-error');
+    if (errEl && state.reason) errEl.textContent = state.reason;
+  }
+}
+
+function activateLicenseKey() {
+  const inputEl = document.getElementById('lic-key-input');
+  const errEl = document.getElementById('lic-error');
+  const rawKey = (inputEl ? inputEl.value : '').trim().toUpperCase();
+  const devId = getOrCreateDeviceId();
+  const coName = (appData && appData.settings && appData.settings.companyName) || 'SK System Solution';
+
+  const parsed = parseEmbeddedLicenseKey(rawKey);
+  if (!parsed.validFormat) {
+    if (errEl) errEl.textContent = 'Invalid format. Use SKPAY-YYYYMMDD-XXXX-XXXX-XXXX or SKPAY-LIFETIME-XXXX-XXXX-XXXX.';
+    return;
+  }
+
+  if (!verifyKeyAgainstDevice(rawKey, devId, coName)) {
+    if (errEl) errEl.textContent = 'Key is not valid for Device ID ' + devId + ' or was altered.';
+    return;
+  }
+
+  if (parsed.expiryIso && getTodayLocalISO() > parsed.expiryIso) {
+    if (errEl) errEl.textContent = 'This license key already expired on ' + parsed.expiryIso + '.';
+    return;
+  }
+
+  const licRecord = {
+    key: parsed.key,
+    expiry: parsed.expiryIso || '',
+    boundDeviceId: devId,
+    deviceId: devId,
+    activatedAt: new Date().toISOString()
+  };
+  safeSetStorage(LICENSE_STORAGE_KEY, JSON.stringify(licRecord));
+  if (errEl) errEl.textContent = '';
+  document.getElementById('license-screen').style.display = 'none';
+  showToast('License activated' + (parsed.expiryIso ? ' (Expires ' + parsed.expiryIso + ')' : ' (Lifetime)') + '.');
+}
+
+function loadLicenseSettingsUI() {
+  const devId = getOrCreateDeviceId();
+  const devInput = document.getElementById('set-device-id');
+  const keyInput = document.getElementById('set-license-key');
+  const expInput = document.getElementById('set-license-expiry');
+  const badge = document.getElementById('set-lic-badge');
+
+  if (devInput) devInput.value = devId;
+  const state = getActiveLicenseState();
+  if (keyInput) keyInput.value = (state.lic && state.lic.key) || '';
+  if (expInput) expInput.value = (state.lic && state.lic.expiry) || '';
+  if (badge) {
+    badge.textContent = state.valid
+      ? ((state.lic && state.lic.expiry) ? 'EXPIRES ' + state.lic.expiry : 'LIFETIME ACTIVE')
+      : 'UNLICENSED / EXPIRED';
+    badge.style.background = state.valid ? 'var(--success-soft)' : 'var(--danger-soft)';
+    badge.style.color = state.valid ? 'var(--success)' : 'var(--danger)';
+  }
+}
+
+function generateAndAssignKey() {
+  const devId = getOrCreateDeviceId();
+  const coName = (document.getElementById('set-company') && document.getElementById('set-company').value) ||
+    (appData.settings && appData.settings.companyName) || 'SK System Solution';
+  const expVal = (document.getElementById('set-license-expiry') && document.getElementById('set-license-expiry').value) || '';
+  const generated = generateEmbeddedExpiryKey(devId, coName, expVal);
+  const keyInput = document.getElementById('set-license-key');
+  if (keyInput) keyInput.value = generated;
+  showToast('Generated key' + (expVal ? ' expiring ' + expVal : ' (Lifetime)') + '.');
+}
+
+function removeLicenseKey() {
+  if (!confirm('Remove the active license key from this device? The system will lock until a valid license key is entered again.')) return;
+  const devId = getOrCreateDeviceId();
+  safeSetStorage(LICENSE_STORAGE_KEY, JSON.stringify({ key: '', expiry: '', boundDeviceId: devId, deviceId: devId, removed: true, removedAt: new Date().toISOString() }));
+  const keyInput = document.getElementById('set-license-key');
+  const expInput = document.getElementById('set-license-expiry');
+  if (keyInput) keyInput.value = '';
+  if (expInput) expInput.value = '';
+  loadLicenseSettingsUI();
+  checkLicenseGateOnBoot();
+  showToast('License removed. Enter a valid key to reactivate.');
+}
+
+function assignLicenseFromSettings() {
+  const keyInput = document.getElementById('set-license-key');
+  const expInput = document.getElementById('set-license-expiry');
+  const rawKey = (keyInput ? keyInput.value : '').trim().toUpperCase();
+  const devId = getOrCreateDeviceId();
+  const coName = (document.getElementById('set-company') && document.getElementById('set-company').value) ||
+    (appData.settings && appData.settings.companyName) || 'SK System Solution';
+
+  const parsed = parseEmbeddedLicenseKey(rawKey);
+  if (!parsed.validFormat) {
+    return alert('Enter a valid key in format SKPAY-YYYYMMDD-XXXX-XXXX-XXXX or click Generate Key.');
+  }
+
+  if (!verifyKeyAgainstDevice(rawKey, devId, coName)) {
+    return alert('This license key does not match Device ID ' + devId + ' or its embedded expiry date was tampered with.');
+  }
+
+  const effectiveExpiry = parsed.isMaster ? '' : (parsed.expiryIso || '');
+  if (expInput && !parsed.isMaster) expInput.value = effectiveExpiry;
+
+  const licRecord = {
+    key: parsed.key,
+    expiry: effectiveExpiry,
+    boundDeviceId: devId,
+    deviceId: devId,
+    activatedAt: new Date().toISOString()
+  };
+  safeSetStorage(LICENSE_STORAGE_KEY, JSON.stringify(licRecord));
+  loadLicenseSettingsUI();
+  showToast('Assigned license key' + (effectiveExpiry ? ' (Expires ' + effectiveExpiry + ')' : ' (Lifetime)') + '.');
+}
+
+/* PIN LOGIC */
+function updateLoginBranding() {
+  const name = (appData.settings && appData.settings.companyName) ? appData.settings.companyName : 'SK System Solution';
+  const initials = name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'SK';
+  document.title = name + ' — Payroll & Employee Master';
+  document.getElementById('login-logo').textContent = initials;
+  document.getElementById('login-company-name').textContent = name;
+  document.getElementById('top-badge').textContent = initials;
+  document.getElementById('top-company').textContent = name;
+}
+
+function pressPin(digit) {
+  if (enteredPin.length >= 4) return;
+  enteredPin += String(digit);
+  renderPinDots();
+  if (enteredPin.length === 4) {
+    setTimeout(verifyPin, 120);
+  }
+}
+
+function backspacePin() {
+  enteredPin = enteredPin.slice(0, -1);
+  renderPinDots();
+  document.getElementById('pin-error').textContent = '';
+}
+
+function clearPin() {
+  enteredPin = '';
+  renderPinDots();
+  document.getElementById('pin-error').textContent = '';
+}
+
+function renderPinDots() {
+  const dots = document.querySelectorAll('#pin-dots .pin-dot');
+  dots.forEach((d, idx) => d.classList.toggle('filled', idx < enteredPin.length));
+}
+
+function verifyPin() {
+  const adminPin = String((appData.settings && appData.settings.adminPin) || '1234');
+  const staffPin = String((appData.settings && appData.settings.staffPin) || '1111');
+  if (enteredPin === adminPin) {
+    unlockApp('ADMIN');
+  } else if (enteredPin === staffPin) {
+    unlockApp('STAFF');
+  } else {
+    document.getElementById('pin-error').textContent = 'Invalid PIN. Try again.';
+    enteredPin = '';
+    renderPinDots();
+  }
+}
+
+document.addEventListener('keydown', (e) => {
+  if (document.getElementById('pin-screen').style.display !== 'none') {
+    if (e.key >= '0' && e.key <= '9') pressPin(e.key);
+    if (e.key === 'Backspace') backspacePin();
+    if (e.key === 'Escape') clearPin();
+  }
+});
+
+function unlockApp(role) {
+  currentRole = role;
+  enteredPin = '';
+  renderPinDots();
+  document.getElementById('pin-screen').style.display = 'none';
+  document.getElementById('app-shell').style.display = 'flex';
+  document.getElementById('role-badge').textContent = role;
+
+  if (!storageAvailable) {
+    document.getElementById('storage-warning').style.display = 'block';
+  }
+
+  document.querySelectorAll('.admin-only').forEach(el => {
+    el.style.display = (role === 'ADMIN') ? '' : 'none';
+  });
+
+  initAppViews();
+}
+
+function lockApp() {
+  currentRole = null;
+  document.getElementById('app-shell').style.display = 'none';
+  document.getElementById('pin-screen').style.display = 'flex';
+  switchTab('dashboard');
+}
+
+function switchTab(tabId) {
+  document.querySelectorAll('.nav-tab').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.tab === tabId);
+  });
+  document.querySelectorAll('.view').forEach(v => {
+    v.classList.toggle('active', v.id === 'view-' + tabId);
+  });
+  if (tabId === 'dashboard') renderDashboard();
+  if (tabId === 'employees') renderEmployees();
+  if (tabId === 'payroll') loadPayrollGrid();
+  if (tabId === 'history') renderHistory();
+  if (tabId === 'settings') { loadSettingsForm(); loadLicenseSettingsUI(); }
+}
+
+function initAppViews() {
+  updateLoginBranding();
+checkLicenseGateOnBoot();
+  const yearSel = document.getElementById('pay-year');
+  const curYear = new Date().getFullYear();
+  yearSel.innerHTML = '';
+  for (let y = curYear - 1; y <= curYear + 2; y++) {
+    const opt = document.createElement('option');
+    opt.value = y;
+    opt.textContent = y;
+    if (y === curYear) opt.selected = true;
+    yearSel.appendChild(opt);
+  }
+  const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('pay-month').value = months[new Date().getMonth()];
+
+  renderDashboard();
+  renderEmployees();
+  loadPayrollGrid();
+  renderHistory();
+}
+
+/* DASHBOARD */
+function renderDashboard() {
+  const activeEmps = appData.employees.filter(e => e.status === 'Active').length;
+  const periods = [...new Set(appData.payrollHistory.map(r => r.period))];
+  const latestPeriod = periods[periods.length - 1] || null;
+  const latestRows = latestPeriod ? appData.payrollHistory.filter(r => r.period === latestPeriod) : [];
+
+  const totGross = latestRows.reduce((s, r) => s + r.grossPay, 0);
+  const totDed = latestRows.reduce((s, r) => s + r.totalDeductions, 0);
+  const totNet = latestRows.reduce((s, r) => s + r.netPay, 0);
+  const totEmployer = latestRows.reduce((s, r) => s + r.epfEmpr12 + r.etfEmpr3, 0);
+
+  document.getElementById('dash-stats').innerHTML = `
+    <div class="stat-card">
+      <div class="stat-label">Active Workforce</div>
+      <div class="stat-value">${activeEmps} <span style="font-size:13px; font-weight:500; color:var(--text-muted);">/ ${appData.employees.length} Total</span></div>
+      <div class="stat-sub">Registered in Employee Master</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Latest Gross Pay (${latestPeriod || 'N/A'})</div>
+      <div class="stat-value">LKR ${formatLKR(totGross)}</div>
+      <div class="stat-sub">Day Salary &times; Days / Basic + Extras</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Latest Net Pay (${latestPeriod || 'N/A'})</div>
+      <div class="stat-value" style="color:var(--success);">LKR ${formatLKR(totNet)}</div>
+      <div class="stat-sub">Deductions: LKR ${formatLKR(totDed)}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Employer EPF (12%) + ETF (3%)</div>
+      <div class="stat-value" style="color:var(--accent);">LKR ${formatLKR(totEmployer)}</div>
+      <div class="stat-sub">Statutory Contribution Liability</div>
+    </div>
+  `;
+
+  const tbody = document.getElementById('dash-recent-body');
+  if (periods.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:24px; color:var(--text-muted);">No payroll runs saved yet. Go to Run Payroll to process your first month.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = periods.slice().reverse().map(p => {
+    const rows = appData.payrollHistory.filter(r => r.period === p);
+    const g = rows.reduce((s, r) => s + r.grossPay, 0);
+    const d = rows.reduce((s, r) => s + r.totalDeductions, 0);
+    const n = rows.reduce((s, r) => s + r.netPay, 0);
+    const empContrib = rows.reduce((s, r) => s + r.epfEmpr12 + r.etfEmpr3, 0);
+    return `
+      <tr>
+        <td><strong>${p}</strong></td>
+        <td><span class="badge badge-info">${rows.length} Staff</span></td>
+        <td class="num">${formatLKR(g)}</td>
+        <td class="num">${formatLKR(d)}</td>
+        <td class="num"><strong>${formatLKR(n)}</strong></td>
+        <td class="num">${formatLKR(empContrib)}</td>
+        <td>
+          <button type="button" class="btn btn-outline btn-sm" onclick="viewPeriodInHistory('${p}')">View & Print</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function viewPeriodInHistory(period) {
+  switchTab('history');
+  document.getElementById('hist-period-filter').value = period;
+  renderHistory();
+}
+
+/* EMPLOYEE MASTER */
+function renderEmployees() {
+  const q = (document.getElementById('emp-search').value || '').toLowerCase();
+  const statusFilter = document.getElementById('emp-filter-status').value;
+  const tbody = document.getElementById('emp-table-body');
+  const wDays = Number(appData.settings.workingDays) || 26;
+
+  const filtered = appData.employees.filter(e => {
+    const matchesStatus = statusFilter === 'ALL' || e.status === statusFilter;
+    const hay = (e.id + ' ' + e.name + ' ' + e.nic + ' ' + e.role + ' ' + e.dept + ' ' + e.phone).toLowerCase();
+    return matchesStatus && hay.includes(q);
+  });
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="11" style="text-align:center; padding:24px; color:var(--text-muted);">No matching employees found.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(e => {
+    const pType = e.payType || (Number(e.daySalary) > 0 ? 'daily' : 'monthly');
+    const dSal = pType === 'daily' ? Number(e.daySalary || 0) : (Number(e.basic || 0) / wDays);
+    const mBasic = pType === 'daily' ? (dSal * wDays) : Number(e.basic || 0);
+    return `
+      <tr>
+        <td><strong>${e.id}</strong></td>
+        <td>
+          <div style="font-weight:600;">${e.name}</div>
+          <div style="font-size:11px; color:var(--text-muted);">${e.bank ? e.bank + ' • ' + e.acc : ''}</div>
+        </td>
+        <td>${e.nic}</td>
+        <td>
+          <div>${e.role || '-'}</div>
+          <div style="font-size:11px; color:var(--text-muted);">${e.dept || ''}</div>
+        </td>
+        <td>
+          <span class="badge ${pType === 'daily' ? 'badge-warn' : 'badge-info'}">
+            ${pType === 'daily' ? 'Daily Rate' : 'Monthly'}
+          </span>
+        </td>
+        <td class="num"><strong>${formatLKR(dSal)}</strong></td>
+        <td class="num">${formatLKR(mBasic)}</td>
+        <td class="num">${formatLKR(e.allowance)}</td>
+        <td>${e.epfApplicable ? '<span class="badge badge-info">Yes (8/12/3%)</span>' : '<span class="badge badge-inactive">Exempt</span>'}</td>
+        <td><span class="badge ${e.status === 'Active' ? 'badge-active' : 'badge-inactive'}">${e.status}</span></td>
+        <td class="admin-only" style="display:${currentRole === 'ADMIN' ? '' : 'none'}; white-space:nowrap;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="openEmpModal('${e.id}')">Edit</button>
+          <button type="button" class="btn btn-danger btn-sm" onclick="deleteEmployee('${e.id}')">Del</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function generateNextEmpId() {
+  let maxNum = 0;
+  appData.employees.forEach(e => {
+    const m = String(e.id).match(/(\d+)$/);
+    if (m) maxNum = Math.max(maxNum, parseInt(m[1], 10));
+  });
+  return 'EMP-' + String(maxNum + 1).padStart(3, '0');
+}
+
+function handlePayTypeChange() {
+  const payType = document.getElementById('emp-pay-type').value;
+  const dayGroup = document.getElementById('group-day-salary');
+  const basicInput = document.getElementById('emp-basic');
+  const basicLabel = document.getElementById('label-basic-salary');
+  const wDays = Number(appData.settings.workingDays) || 26;
+
+  if (payType === 'daily') {
+    dayGroup.style.display = 'flex';
+    basicLabel.textContent = 'Est. ' + wDays + '-Day Base (Auto LKR)';
+    basicInput.readOnly = true;
+    basicInput.style.background = '#f8fafc';
+    syncEmpSalaryPreview();
+  } else {
+    dayGroup.style.display = 'none';
+    basicLabel.textContent = 'Monthly Basic Salary (LKR) *';
+    basicInput.readOnly = false;
+    basicInput.style.background = '#fff';
+  }
+}
+
+function syncEmpSalaryPreview() {
+  const payType = document.getElementById('emp-pay-type').value;
+  const wDays = Number(appData.settings.workingDays) || 26;
+  if (payType === 'daily') {
+    const dSal = parseFloat(document.getElementById('emp-day-salary').value) || 0;
+    document.getElementById('emp-basic').value = Math.round(dSal * wDays * 100) / 100;
+  }
+}
+
+function openEmpModal(empId) {
+  document.getElementById('emp-edit-id').value = empId || '';
+  const wDays = Number(appData.settings.workingDays) || 26;
+  if (empId) {
+    const emp = appData.employees.find(e => e.id === empId);
+    if (!emp) return;
+    const pType = emp.payType || (Number(emp.daySalary) > 0 ? 'daily' : 'monthly');
+    document.getElementById('emp-modal-title').textContent = 'Edit Employee — ' + emp.id;
+    document.getElementById('emp-id').value = emp.id;
+    document.getElementById('emp-name').value = emp.name;
+    document.getElementById('emp-nic').value = emp.nic;
+    document.getElementById('emp-role').value = emp.role || '';
+    document.getElementById('emp-dept').value = emp.dept || '';
+    document.getElementById('emp-phone').value = emp.phone || '';
+    document.getElementById('emp-joined').value = emp.joined || '';
+    document.getElementById('emp-status').value = emp.status || 'Active';
+    document.getElementById('emp-pay-type').value = pType;
+    document.getElementById('emp-day-salary').value = emp.daySalary || Math.round((Number(emp.basic || 0) / wDays) * 100) / 100;
+    document.getElementById('emp-basic').value = emp.basic;
+    document.getElementById('emp-allowance').value = emp.allowance || 0;
+    document.getElementById('emp-ot-rate').value = emp.otRate || 0;
+    document.getElementById('emp-epf').value = String(emp.epfApplicable);
+    document.getElementById('emp-bank').value = emp.bank || '';
+    document.getElementById('emp-acc').value = emp.acc || '';
+  } else {
+    document.getElementById('emp-modal-title').textContent = 'Add New Employee';
+    document.getElementById('emp-id').value = generateNextEmpId();
+    document.getElementById('emp-name').value = '';
+    document.getElementById('emp-nic').value = '';
+    document.getElementById('emp-role').value = '';
+    document.getElementById('emp-dept').value = '';
+    document.getElementById('emp-phone').value = '+94 ';
+    document.getElementById('emp-joined').value = new Date().toISOString().split('T')[0];
+    document.getElementById('emp-status').value = 'Active';
+    document.getElementById('emp-pay-type').value = 'daily';
+    document.getElementById('emp-day-salary').value = '';
+    document.getElementById('emp-basic').value = '';
+    document.getElementById('emp-allowance').value = '0';
+    document.getElementById('emp-ot-rate').value = '0';
+    document.getElementById('emp-epf').value = 'true';
+    document.getElementById('emp-bank').value = '';
+    document.getElementById('emp-acc').value = '';
+  }
+  handlePayTypeChange();
+  document.getElementById('emp-modal').classList.add('open');
+}
+
+function closeEmpModal() {
+  document.getElementById('emp-modal').classList.remove('open');
+}
+
+function saveEmployee() {
+  const editId = document.getElementById('emp-edit-id').value;
+  const id = document.getElementById('emp-id').value.trim();
+  const name = document.getElementById('emp-name').value.trim();
+  const nic = document.getElementById('emp-nic').value.trim();
+  const payType = document.getElementById('emp-pay-type').value;
+  const wDays = Number(appData.settings.workingDays) || 26;
+
+  let daySalary = parseFloat(document.getElementById('emp-day-salary').value) || 0;
+  let basic = parseFloat(document.getElementById('emp-basic').value) || 0;
+
+  if (payType === 'daily') {
+    if (!name || !nic || daySalary <= 0) {
+      alert('Please fill in Full Name, NIC Number, and a valid Day Salary.');
+      return;
+    }
+    basic = Math.round(daySalary * wDays * 100) / 100;
+  } else {
+    if (!name || !nic || basic <= 0) {
+      alert('Please fill in Full Name, NIC Number, and a valid Monthly Basic Salary.');
+      return;
+    }
+    daySalary = Math.round((basic / wDays) * 100) / 100;
+  }
+
+  const empObj = {
+    id,
+    name,
+    nic,
+    role: document.getElementById('emp-role').value.trim(),
+    dept: document.getElementById('emp-dept').value.trim(),
+    phone: document.getElementById('emp-phone').value.trim(),
+    joined: document.getElementById('emp-joined').value,
+    status: document.getElementById('emp-status').value,
+    payType,
+    daySalary,
+    basic,
+    allowance: parseFloat(document.getElementById('emp-allowance').value) || 0,
+    otRate: parseFloat(document.getElementById('emp-ot-rate').value) || 0,
+    epfApplicable: document.getElementById('emp-epf').value === 'true',
+    bank: document.getElementById('emp-bank').value.trim(),
+    acc: document.getElementById('emp-acc').value.trim()
+  };
+
+  if (editId) {
+    const idx = appData.employees.findIndex(e => e.id === editId);
+    if (idx !== -1) appData.employees[idx] = empObj;
+    showToast('Updated ' + empObj.name + ' (' + empObj.id + ')');
+  } else {
+    appData.employees.push(empObj);
+    showToast('Added ' + empObj.name + ' (' + empObj.id + ')');
+  }
+
+  persistData();
+  closeEmpModal();
+  renderEmployees();
+  renderDashboard();
+}
+
+function deleteEmployee(empId) {
+  if (!confirm('Delete employee ' + empId + '? Past payroll records will remain in history.')) return;
+  appData.employees = appData.employees.filter(e => e.id !== empId);
+  persistData();
+  renderEmployees();
+  renderDashboard();
+  showToast('Deleted ' + empId);
+}
+
+function exportEmployeesCSV() {
+  const headers = ['ID','Name','NIC','Role','Department','Phone','Joined','Status','Pay_Type','Day_Salary','Basic','Allowance','OT_Rate','EPF_Applicable','Bank','Account'];
+  const rows = appData.employees.map(e => [
+    e.id, e.name, e.nic, e.role, e.dept, e.phone, e.joined, e.status, e.payType || 'daily', e.daySalary || 0, e.basic, e.allowance, e.otRate, e.epfApplicable, e.bank, e.acc
+  ].map(v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"').join(','));
+  downloadFile([headers.join(','), ...rows].join('\n'), 'Employee_Master_SK.csv', 'text/csv');
+}
+
+function importEmployeesCSV(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  const wDays = Number(appData.settings.workingDays) || 26;
+  reader.onload = (e) => {
+    const lines = e.target.result.split(/\r?\n/).filter(l => l.trim());
+    if (lines.length < 2) return alert('CSV file is empty or invalid.');
+    let added = 0;
+    for (let i = 1; i < lines.length; i++) {
+      const cols = lines[i].split(',').map(c => c.replace(/^"|"$/g, '').trim());
+      if (cols.length < 9 || !cols[1]) continue;
+      const empId = cols[0] || generateNextEmpId();
+      const payType = (cols[8] === 'monthly' || cols[8] === 'daily') ? cols[8] : 'daily';
+      const daySalary = parseFloat(cols[9]) || 0;
+      const basic = parseFloat(cols[10]) || (daySalary * wDays);
+      const obj = {
+        id: empId,
+        name: cols[1],
+        nic: cols[2] || 'N/A',
+        role: cols[3] || '',
+        dept: cols[4] || '',
+        phone: cols[5] || '',
+        joined: cols[6] || '',
+        status: cols[7] || 'Active',
+        payType,
+        daySalary: daySalary || Math.round((basic / wDays) * 100) / 100,
+        basic,
+        allowance: parseFloat(cols[11]) || 0,
+        otRate: parseFloat(cols[12]) || 0,
+        epfApplicable: String(cols[13]).toLowerCase() !== 'false',
+        bank: cols[14] || '',
+        acc: cols[15] || ''
+      };
+      const existingIdx = appData.employees.findIndex(x => x.id === empId);
+      if (existingIdx >= 0) appData.employees[existingIdx] = obj;
+      else appData.employees.push(obj);
+      added++;
+    }
+    persistData();
+    renderEmployees();
+    renderDashboard();
+    showToast('Imported ' + added + ' employee records.');
+    event.target.value = '';
+  };
+  reader.readAsText(file);
+}
+
+
+/* RUN PAYROLL */
+function loadPayrollGrid() {
+  const month = document.getElementById('pay-month').value;
+  const year = document.getElementById('pay-year').value;
+  const period = month + ' ' + year;
+  const defaultDays = Number(appData.settings.workingDays) || 26;
+
+  const activeEmps = appData.employees.filter(e => e.status === 'Active');
+  activePayrollRows = activeEmps.map(emp => {
+    const saved = appData.payrollHistory.find(r => r.period === period && r.empId === emp.id);
+    return {
+      selected: true,
+      emp,
+      workedDays: saved && saved.workedDays !== undefined ? saved.workedDays : defaultDays,
+      otHours: saved ? saved.otHours : 0,
+      otRate: saved ? saved.otRate : (emp.otRate || 0),
+      bonus: saved ? saved.bonus : 0,
+      noPayDays: saved ? saved.noPayDays : 0,
+      advance: saved ? saved.advance : 0,
+      otherDed: saved ? saved.otherDed : 0
+    };
+  });
+
+  renderPayrollGrid();
+}
+
+function renderPayrollGrid() {
+  const tbody = document.getElementById('payroll-grid-body');
+  if (activePayrollRows.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="16" style="text-align:center; padding:24px; color:var(--text-muted);">No active employees found in Employee Master.</td></tr>';
+    updatePayrollSummaryBar();
+    return;
+  }
+
+  const wDays = Number(appData.settings.workingDays) || 26;
+
+  tbody.innerHTML = activePayrollRows.map((row, idx) => {
+    const calc = calculateSalaryRow(row.emp, row, wDays);
+    const isDaily = calc.payType === 'daily';
+    return `
+      <tr>
+        <td><input type="checkbox" ${row.selected ? 'checked' : ''} onchange="updatePayrollField(${idx}, 'selected', this.checked)"></td>
+        <td>
+          <div style="font-weight:700;">${row.emp.name}</div>
+          <div style="font-size:11px; color:var(--text-muted);">${row.emp.id} • ${row.emp.role || ''}</div>
+        </td>
+        <td class="num">
+          <div>${isDaily ? formatLKR(calc.daySalary) + '/day' : formatLKR(calc.basic) + '/mo'}</div>
+          <div style="font-size:10px; color:var(--text-muted);">${isDaily ? 'Daily Basis' : 'Monthly Fixed'}</div>
+        </td>
+        <td class="num">
+          ${isDaily
+            ? `<input type="number" class="tbl-input" min="0" max="31" step="0.5" value="${row.workedDays}" onchange="updatePayrollField(${idx}, 'workedDays', this.value)">`
+            : `<span style="color:var(--text-muted); font-size:12px;">Fixed</span>`
+          }
+        </td>
+        <td class="num" id="cell-base-${idx}" style="font-weight:600;">${formatLKR(calc.basic)}</td>
+        <td class="num">${formatLKR(calc.allowance)}</td>
+        <td class="num"><input type="number" class="tbl-input" min="0" step="0.5" value="${row.otHours}" onchange="updatePayrollField(${idx}, 'otHours', this.value)"></td>
+        <td class="num"><input type="number" class="tbl-input" min="0" step="10" value="${row.otRate}" onchange="updatePayrollField(${idx}, 'otRate', this.value)"></td>
+        <td class="num"><input type="number" class="tbl-input" min="0" step="100" value="${row.bonus}" onchange="updatePayrollField(${idx}, 'bonus', this.value)"></td>
+        <td class="num"><input type="number" class="tbl-input" min="0" max="31" step="0.5" value="${row.noPayDays}" onchange="updatePayrollField(${idx}, 'noPayDays', this.value)"></td>
+        <td class="num"><input type="number" class="tbl-input" min="0" step="100" value="${row.advance}" onchange="updatePayrollField(${idx}, 'advance', this.value)"></td>
+        <td class="num"><input type="number" class="tbl-input" min="0" step="100" value="${row.otherDed}" onchange="updatePayrollField(${idx}, 'otherDed', this.value)"></td>
+        <td class="num" id="cell-gross-${idx}" style="font-weight:700;">${formatLKR(calc.grossPay)}</td>
+        <td class="num" id="cell-epf-${idx}">${formatLKR(calc.epfEmp8)}</td>
+        <td class="num" id="cell-net-${idx}" style="font-weight:700; color:var(--success);">${formatLKR(calc.netPay)}</td>
+        <td><button type="button" class="btn btn-outline btn-sm" onclick="previewLiveSlip(${idx})">Slip</button></td>
+      </tr>
+    `;
+  }).join('');
+
+  updatePayrollSummaryBar();
+}
+
+function updatePayrollField(idx, field, value) {
+  if (field === 'selected') {
+    activePayrollRows[idx].selected = Boolean(value);
+  } else {
+    activePayrollRows[idx][field] = parseFloat(value) || 0;
+  }
+  const wDays = Number(appData.settings.workingDays) || 26;
+  const calc = calculateSalaryRow(activePayrollRows[idx].emp, activePayrollRows[idx], wDays);
+  const bCell = document.getElementById('cell-base-' + idx);
+  const gCell = document.getElementById('cell-gross-' + idx);
+  const eCell = document.getElementById('cell-epf-' + idx);
+  const nCell = document.getElementById('cell-net-' + idx);
+  if (bCell) bCell.textContent = formatLKR(calc.basic);
+  if (gCell) gCell.textContent = formatLKR(calc.grossPay);
+  if (eCell) eCell.textContent = formatLKR(calc.epfEmp8);
+  if (nCell) nCell.textContent = formatLKR(calc.netPay);
+  updatePayrollSummaryBar();
+}
+
+function toggleAllPayrollRows(checked) {
+  activePayrollRows.forEach(r => r.selected = checked);
+  renderPayrollGrid();
+}
+
+function updatePayrollSummaryBar() {
+  const wDays = Number(appData.settings.workingDays) || 26;
+  const selectedRows = activePayrollRows.filter(r => r.selected);
+  let gross = 0, ded = 0, net = 0;
+
+  selectedRows.forEach(r => {
+    const c = calculateSalaryRow(r.emp, r, wDays);
+    gross += c.grossPay;
+    ded += c.totalDeductions;
+    net += c.netPay;
+  });
+
+  document.getElementById('payroll-live-summary').innerHTML = `
+    <div class="stat-card" style="padding:12px 14px;">
+      <div class="stat-label">Selected Staff</div>
+      <div class="stat-value" style="font-size:18px;">${selectedRows.length} Employees</div>
+    </div>
+    <div class="stat-card" style="padding:12px 14px;">
+      <div class="stat-label">Total Gross Pay</div>
+      <div class="stat-value" style="font-size:18px;">LKR ${formatLKR(gross)}</div>
+    </div>
+    <div class="stat-card" style="padding:12px 14px;">
+      <div class="stat-label">Total Deductions</div>
+      <div class="stat-value" style="font-size:18px; color:var(--danger);">LKR ${formatLKR(ded)}</div>
+    </div>
+    <div class="stat-card" style="padding:12px 14px;">
+      <div class="stat-label">Total Net Payable</div>
+      <div class="stat-value" style="font-size:18px; color:var(--success);">LKR ${formatLKR(net)}</div>
+    </div>
+  `;
+}
+
+function buildRecordFromRow(row, month, year) {
+  const wDays = Number(appData.settings.workingDays) || 26;
+  const calc = calculateSalaryRow(row.emp, row, wDays);
+  return {
+    recordId: year + '-' + month + '-' + row.emp.id,
+    period: month + ' ' + year,
+    month,
+    year,
+    empId: row.emp.id,
+    empName: row.emp.name,
+    nic: row.emp.nic,
+    role: row.emp.role,
+    dept: row.emp.dept,
+    bank: row.emp.bank,
+    acc: row.emp.acc,
+    epfApplicable: row.emp.epfApplicable,
+    ...calc,
+    savedAt: new Date().toISOString()
+  };
+}
+
+function savePayrollBatch() {
+  const selected = activePayrollRows.filter(r => r.selected);
+  if (selected.length === 0) return alert('Select at least one employee to process payroll.');
+
+  const month = document.getElementById('pay-month').value;
+  const year = document.getElementById('pay-year').value;
+  const period = month + ' ' + year;
+
+  selected.forEach(row => {
+    const rec = buildRecordFromRow(row, month, year);
+    const idx = appData.payrollHistory.findIndex(h => h.period === period && h.empId === row.emp.id);
+    if (idx >= 0) appData.payrollHistory[idx] = rec;
+    else appData.payrollHistory.push(rec);
+  });
+
+  persistData();
+  renderDashboard();
+  renderHistory();
+  showToast('Saved ' + selected.length + ' payslips for ' + period);
+}
+
+/* PAYSLIP HTML BUILDER */
+function renderPayslipHTML(rec) {
+  const s = appData.settings;
+  const isDaily = rec.payType === 'daily';
+  const baseLineLabel = isDaily
+    ? 'Working Days (' + formatLKR(rec.daySalary) + ' &times; ' + (rec.workedDays || 0) + ' days)'
+    : 'Basic Salary (Monthly)';
+
+  return `
+    <div class="payslip-sheet">
+      <div>
+        <div class="ps-header">
+          <div>
+            <div class="ps-company">${s.companyName}</div>
+            <div class="ps-meta">${s.address || ''}</div>
+            ${s.epfRegNo ? '<div class="ps-meta">EPF Reg: ' + s.epfRegNo + '</div>' : ''}
+          </div>
+          <div style="text-align:right;">
+            <div style="font-weight:800; font-size:13px; color:var(--accent);">PAYSLIP</div>
+            <div style="font-weight:700; font-size:12px;">${rec.period}</div>
+          </div>
+        </div>
+
+        <div class="ps-emp-grid">
+          <div><strong>Emp ID:</strong> ${rec.empId}</div>
+          <div><strong>NIC:</strong> ${rec.nic}</div>
+          <div><strong>Name:</strong> ${rec.empName}</div>
+          <div><strong>Designation:</strong> ${rec.role || '-'}</div>
+          <div><strong>Location:</strong> ${rec.dept || '-'}</div>
+          <div><strong>Bank:</strong> ${rec.bank ? rec.bank + ' (' + rec.acc + ')' : 'Cash'}</div>
+        </div>
+
+        <div class="ps-cols">
+          <table class="ps-table">
+            <thead><tr><th>Earnings</th><th class="num">LKR</th></tr></thead>
+            <tbody>
+              <tr><td>${baseLineLabel}</td><td class="num">${formatLKR(rec.basic)}</td></tr>
+              <tr><td>Fixed Allowance</td><td class="num">${formatLKR(rec.allowance)}</td></tr>
+              <tr><td>Overtime (${rec.otHours} hrs)</td><td class="num">${formatLKR(rec.otPay)}</td></tr>
+              <tr><td>Bonus / Incentives</td><td class="num">${formatLKR(rec.bonus)}</td></tr>
+              <tr><td><strong>Gross Earnings</strong></td><td class="num"><strong>${formatLKR(rec.grossPay)}</strong></td></tr>
+            </tbody>
+          </table>
+
+          <table class="ps-table">
+            <thead><tr><th>Deductions</th><th class="num">LKR</th></tr></thead>
+            <tbody>
+              <tr><td>Employee EPF (8%)</td><td class="num">${formatLKR(rec.epfEmp8)}</td></tr>
+              <tr><td>No-Pay (${rec.noPayDays} days)</td><td class="num">${formatLKR(rec.noPayDed)}</td></tr>
+              <tr><td>Salary Advance</td><td class="num">${formatLKR(rec.advance)}</td></tr>
+              <tr><td>Other Deductions</td><td class="num">${formatLKR(rec.otherDed)}</td></tr>
+              <tr><td><strong>Total Deductions</strong></td><td class="num"><strong>${formatLKR(rec.totalDeductions)}</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div>
+        <div class="ps-net-box">
+          <span>NET SALARY PAYABLE</span>
+          <span>LKR ${formatLKR(rec.netPay)}</span>
+        </div>
+        <div class="ps-statutory">
+          <span>Employer EPF (12%): LKR ${formatLKR(rec.epfEmpr12)}</span>
+          <span>Employer ETF (3%): LKR ${formatLKR(rec.etfEmpr3)}</span>
+        </div>
+        <div class="ps-signs">
+          <div class="ps-sign-line">Prepared By</div>
+          <div class="ps-sign-line">Authorized Signature</div>
+          <div class="ps-sign-line">Employee Signature</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function previewLiveSlip(idx) {
+  const month = document.getElementById('pay-month').value;
+  const year = document.getElementById('pay-year').value;
+  const rec = buildRecordFromRow(activePayrollRows[idx], month, year);
+  openPayslipModal(rec);
+}
+
+function openPayslipModal(rec) {
+  currentSingleSlipRecord = rec;
+  document.getElementById('payslip-modal-content').innerHTML = renderPayslipHTML(rec);
+  document.getElementById('payslip-modal').classList.add('open');
+}
+
+function closePayslipModal() {
+  document.getElementById('payslip-modal').classList.remove('open');
+}
+
+function printSingleCurrentPayslip() {
+  if (!currentSingleSlipRecord) return;
+  const pc = document.getElementById('print-container');
+  pc.innerHTML = '<div class="print-single-a4">' + renderPayslipHTML(currentSingleSlipRecord) + '</div>';
+  window.print();
+}
+
+function print4UpRecords(records) {
+  if (!records || records.length === 0) return alert('No payslips selected to print.');
+  const pc = document.getElementById('print-container');
+  let pagesHtml = '';
+  for (let i = 0; i < records.length; i += 4) {
+    const chunk = records.slice(i, i + 4);
+    let cells = chunk.map(rec => '<div class="print-cell-4up">' + renderPayslipHTML(rec) + '</div>').join('');
+    while (chunk.length < 4) {
+      cells += '<div class="print-cell-4up" style="border:1px dashed #e2e8f0;"></div>';
+      chunk.push(null);
+    }
+    pagesHtml += '<div class="print-page-4up">' + cells + '</div>';
+  }
+  pc.innerHTML = pagesHtml;
+  window.print();
+}
+
+function printBatch4Up() {
+  const selected = activePayrollRows.filter(r => r.selected);
+  if (selected.length === 0) return alert('Select at least one employee.');
+  const month = document.getElementById('pay-month').value;
+  const year = document.getElementById('pay-year').value;
+  const records = selected.map(r => buildRecordFromRow(r, month, year));
+  print4UpRecords(records);
+}
+
+/* HISTORY & REPORTS */
+let displayedHistoryRows = [];
+
+function renderHistory() {
+  const filterSel = document.getElementById('hist-period-filter');
+  const currentVal = filterSel.value;
+  const periods = [...new Set(appData.payrollHistory.map(r => r.period))];
+
+  filterSel.innerHTML = '<option value="ALL">All Saved Periods (' + periods.length + ')</option>' +
+    periods.slice().reverse().map(p => '<option value="' + p + '">' + p + '</option>').join('');
+
+  if (periods.includes(currentVal)) filterSel.value = currentVal;
+
+  const selectedPeriod = filterSel.value;
+  const rows = selectedPeriod === 'ALL'
+    ? appData.payrollHistory
+    : appData.payrollHistory.filter(r => r.period === selectedPeriod);
+
+  displayedHistoryRows = rows.slice().reverse();
+
+  const tbody = document.getElementById('history-table-body');
+  if (displayedHistoryRows.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="12" style="text-align:center; padding:24px; color:var(--text-muted);">No historical payroll records found.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = displayedHistoryRows.map((r, i) => {
+    const extras = (r.allowance || 0) + (r.otPay || 0) + (r.bonus || 0);
+    const otherDeds = (r.noPayDed || 0) + (r.advance || 0) + (r.otherDed || 0);
+    const baseSub = r.payType === 'daily'
+      ? `<div style="font-size:10px; color:var(--text-muted);">${formatLKR(r.daySalary)} &times; ${r.workedDays}d</div>`
+      : '';
+    return `
+      <tr>
+        <td><strong>${r.period}</strong></td>
+        <td>${r.empId}</td>
+        <td>${r.empName}</td>
+        <td class="num">${formatLKR(r.basic)}${baseSub}</td>
+        <td class="num">${formatLKR(extras)}</td>
+        <td class="num">${formatLKR(r.grossPay)}</td>
+        <td class="num">${formatLKR(r.epfEmp8)}</td>
+        <td class="num">${formatLKR(otherDeds)}</td>
+        <td class="num" style="font-weight:700; color:var(--success);">${formatLKR(r.netPay)}</td>
+        <td class="num">${formatLKR(r.epfEmpr12)}</td>
+        <td class="num">${formatLKR(r.etfEmpr3)}</td>
+        <td><button type="button" class="btn btn-outline btn-sm" onclick="openHistorySlip(${i})">Slip</button></td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function openHistorySlip(idx) {
+  if (displayedHistoryRows[idx]) {
+    openPayslipModal(displayedHistoryRows[idx]);
+  }
+}
+
+function getFilteredHistoryRows() {
+  const selectedPeriod = document.getElementById('hist-period-filter').value;
+  return selectedPeriod === 'ALL'
+    ? appData.payrollHistory
+    : appData.payrollHistory.filter(r => r.period === selectedPeriod);
+}
+
+function printHistory4Up() {
+  print4UpRecords(getFilteredHistoryRows());
+}
+
+function printMonthlyReportA4() {
+  const rows = getFilteredHistoryRows();
+  if (rows.length === 0) return alert('No records to print.');
+  const periodTitle = document.getElementById('hist-period-filter').value;
+  const totGross = rows.reduce((s, r) => s + r.grossPay, 0);
+  const totEpf8 = rows.reduce((s, r) => s + r.epfEmp8, 0);
+  const totNet = rows.reduce((s, r) => s + r.netPay, 0);
+  const totEpf12 = rows.reduce((s, r) => s + r.epfEmpr12, 0);
+  const totEtf3 = rows.reduce((s, r) => s + r.etfEmpr3, 0);
+
+  const pc = document.getElementById('print-container');
+  pc.innerHTML = `
+    <div class="print-single-a4">
+      <div style="border-bottom:2px solid #0f172a; padding-bottom:10px; margin-bottom:14px; display:flex; justify-content:space-between;">
+        <div>
+          <div style="font-size:18px; font-weight:800;">${appData.settings.companyName}</div>
+          <div style="font-size:12px; color:#475569;">${appData.settings.address}</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:15px; font-weight:700;">PAYROLL SUMMARY REPORT</div>
+          <div style="font-size:12px;">Filter: ${periodTitle}</div>
+        </div>
+      </div>
+      <table style="width:100%; border-collapse:collapse; font-size:11px;">
+        <thead>
+          <tr style="background:#e2e8f0;">
+            <th style="padding:6px; border:1px solid #cbd5e1;">Period</th>
+            <th style="padding:6px; border:1px solid #cbd5e1;">ID</th>
+            <th style="padding:6px; border:1px solid #cbd5e1;">Employee</th>
+            <th style="padding:6px; border:1px solid #cbd5e1;" class="num">Earned Base</th>
+            <th style="padding:6px; border:1px solid #cbd5e1;" class="num">Gross</th>
+            <th style="padding:6px; border:1px solid #cbd5e1;" class="num">EPF 8%</th>
+            <th style="padding:6px; border:1px solid #cbd5e1;" class="num">Net Pay</th>
+            <th style="padding:6px; border:1px solid #cbd5e1;" class="num">EPF 12%</th>
+            <th style="padding:6px; border:1px solid #cbd5e1;" class="num">ETF 3%</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map(r => `
+            <tr>
+              <td style="padding:5px; border:1px solid #cbd5e1;">${r.period}</td>
+              <td style="padding:5px; border:1px solid #cbd5e1;">${r.empId}</td>
+              <td style="padding:5px; border:1px solid #cbd5e1;">${r.empName}</td>
+              <td style="padding:5px; border:1px solid #cbd5e1;" class="num">${formatLKR(r.basic)}</td>
+              <td style="padding:5px; border:1px solid #cbd5e1;" class="num">${formatLKR(r.grossPay)}</td>
+              <td style="padding:5px; border:1px solid #cbd5e1;" class="num">${formatLKR(r.epfEmp8)}</td>
+              <td style="padding:5px; border:1px solid #cbd5e1;" class="num"><strong>${formatLKR(r.netPay)}</strong></td>
+              <td style="padding:5px; border:1px solid #cbd5e1;" class="num">${formatLKR(r.epfEmpr12)}</td>
+              <td style="padding:5px; border:1px solid #cbd5e1;" class="num">${formatLKR(r.etfEmpr3)}</td>
+            </tr>
+          `).join('')}
+          <tr style="background:#f1f5f9; font-weight:700;">
+            <td colspan="4" style="padding:6px; border:1px solid #cbd5e1;">TOTALS</td>
+            <td style="padding:6px; border:1px solid #cbd5e1;" class="num">${formatLKR(totGross)}</td>
+            <td style="padding:6px; border:1px solid #cbd5e1;" class="num">${formatLKR(totEpf8)}</td>
+            <td style="padding:6px; border:1px solid #cbd5e1;" class="num">${formatLKR(totNet)}</td>
+            <td style="padding:6px; border:1px solid #cbd5e1;" class="num">${formatLKR(totEpf12)}</td>
+            <td style="padding:6px; border:1px solid #cbd5e1;" class="num">${formatLKR(totEtf3)}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  `;
+  window.print();
+}
+
+function exportPayrollCSV() {
+  const rows = getFilteredHistoryRows();
+  if (rows.length === 0) return alert('No payroll records to export.');
+  const headers = ['Period','Emp_ID','Name','NIC','Pay_Type','Day_Salary','Working_Days','Earned_Base','Allowance','OT_Pay','Bonus','NoPay_Ded','Gross_Pay','EPF_8%','Advance','Other_Ded','Total_Ded','Net_Pay','Employer_EPF_12%','Employer_ETF_3%'];
+  const lines = rows.map(r => [
+    r.period, r.empId, r.empName, r.nic, r.payType || 'daily', r.daySalary || 0, r.workedDays || 0, r.basic, r.allowance, r.otPay, r.bonus, r.noPayDed, r.grossPay, r.epfEmp8, r.advance, r.otherDed, r.totalDeductions, r.netPay, r.epfEmpr12, r.etfEmpr3
+  ].map(v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"').join(','));
+  downloadFile([headers.join(','), ...lines].join('\n'), 'Payroll_Report_SK.csv', 'text/csv');
+}
+
+/* SETTINGS & BACKUP */
+function loadSettingsForm() {
+  const s = appData.settings;
+  document.getElementById('set-company').value = s.companyName || '';
+  document.getElementById('set-address').value = s.address || '';
+  document.getElementById('set-epf-no').value = s.epfRegNo || '';
+  document.getElementById('set-work-days').value = s.workingDays || 26;
+  document.getElementById('set-shift-start').value = s.shiftStart || '08:30';
+  document.getElementById('set-shift-end').value = s.shiftEnd || '17:30';
+  document.getElementById('set-admin-pin').value = s.adminPin || '1234';
+  document.getElementById('set-staff-pin').value = s.staffPin || '1111';
+}
+
+function saveSettings() {
+  const adminPin = document.getElementById('set-admin-pin').value.trim();
+  const staffPin = document.getElementById('set-staff-pin').value.trim();
+  if (!/^\d{4}$/.test(adminPin) || !/^\d{4}$/.test(staffPin)) {
+    return alert('Both Admin PIN and Staff PIN must be exactly 4 digits.');
+  }
+  appData.settings = {
+    companyName: document.getElementById('set-company').value.trim() || 'SK System Solution',
+    address: document.getElementById('set-address').value.trim(),
+    epfRegNo: document.getElementById('set-epf-no').value.trim(),
+    workingDays: parseInt(document.getElementById('set-work-days').value, 10) || 26,
+    shiftStart: document.getElementById('set-shift-start').value || '08:30',
+    shiftEnd: document.getElementById('set-shift-end').value || '17:30',
+    adminPin,
+    staffPin
+  };
+  persistData();
+  updateLoginBranding();
+  showToast('Settings updated successfully.');
+}
+
+function exportConfiguredHTML() {
+  const adminPin = document.getElementById('set-admin-pin').value.trim();
+  const staffPin = document.getElementById('set-staff-pin').value.trim();
+  if (!/^\d{4}$/.test(adminPin) || !/^\d{4}$/.test(staffPin)) {
+    return alert('Both Admin PIN and Staff PIN must be exactly 4 digits before exporting.');
+  }
+
+  const currentSettings = {
+    companyName: document.getElementById('set-company').value.trim() || 'SK System Solution',
+    address: document.getElementById('set-address').value.trim(),
+    epfRegNo: document.getElementById('set-epf-no').value.trim(),
+    workingDays: parseInt(document.getElementById('set-work-days').value, 10) || 26,
+    shiftStart: document.getElementById('set-shift-start').value || '08:30',
+    shiftEnd: document.getElementById('set-shift-end').value || '17:30',
+    adminPin: adminPin,
+    staffPin: staffPin
+  };
+
+  appData.settings = currentSettings;
+  persistData();
+  updateLoginBranding();
+
+  const cleanSlate = document.getElementById('export-clean-records').checked;
+  const embeddedPayload = {
+    isCustomBuild: true,
+    settings: currentSettings,
+    employees: cleanSlate ? [] : appData.employees,
+    payrollHistory: cleanSlate ? [] : appData.payrollHistory,
+    license: Object.assign({}, getActiveLicenseState().lic, { boundDeviceId: getOrCreateDeviceId(), deviceId: getOrCreateDeviceId() })
+  };
+
+  const safeJson = JSON.stringify(embeddedPayload, null, 2).replace(/<\//g, '<\\/');
+  const startMarker = '/*EMBEDDED_CONFIG_START*/';
+  const endMarker = '/*EMBEDDED_CONFIG_END*/';
+
+  const fullDoc = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+  const startIdx = fullDoc.indexOf(startMarker);
+  const endIdx = fullDoc.indexOf(endMarker);
+
+  if (startIdx === -1 || endIdx === -1) {
+    return alert('Unable to locate embedded configuration block.');
+  }
+
+  let cleanHtml = fullDoc.slice(0, startIdx) +
+    startMarker + '\nconst EMBEDDED_CONFIG = ' + safeJson + ';\n' +
+    fullDoc.slice(endIdx);
+
+  cleanHtml = cleanHtml
+    .replace(/<title>[\s\S]*?<\/title>/, '<title>' + currentSettings.companyName.replace(/</g, '&lt;') + ' — Payroll & Employee Master<\/title>')
+    .replace(/id="pin-screen" style="[^"]*"/, 'id="pin-screen"')
+    .replace(/id="app-shell" style="[^"]*"/, 'id="app-shell"')
+    .replace(/class="pin-dot filled"/g, 'class="pin-dot"')
+    .replace(/class="toast show"/g, 'class="toast"');
+
+  const slug = currentSettings.companyName.replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '') || 'SK_Payroll';
+  downloadFile(cleanHtml, slug + '_Payroll_System.html', 'text/html');
+  showToast('Exported configured HTML file: ' + slug + '_Payroll_System.html');
+}
+
+function exportBackupJSON() {
+  const filename = 'SK_Payroll_Backup_' + new Date().toISOString().slice(0, 10) + '.json';
+  downloadFile(JSON.stringify(appData, null, 2), filename, 'application/json');
+}
+
+function importBackupJSON(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      if (!parsed.employees || !parsed.settings) throw new Error('Invalid structure');
+      appData = parsed;
+      persistData();
+      initAppViews();
+      showToast('Backup restored successfully.');
+    } catch (err) {
+      alert('Invalid backup JSON file.');
+    }
+    event.target.value = '';
+  };
+  reader.readAsText(file);
+}
+
+function resetDemoData() {
+  if (!confirm('Reset all data back to the initial configured defaults?')) return;
+  safeRemoveStorage(STORAGE_KEY);
+  appData = loadData();
+  initAppViews();
+  showToast('Defaults restored.');
+}
+
+function downloadFile(content, filename, mime) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+updateLoginBranding();
+checkLicenseGateOnBoot();
+loadLicenseSettingsUI();
+window.addEventListener('DOMContentLoaded', function() {
+  updateLoginBranding();
+  checkLicenseGateOnBoot();
+  loadLicenseSettingsUI();
+});
+</script>
+</body>
+</html>
